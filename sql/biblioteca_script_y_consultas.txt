@@ -1,0 +1,72 @@
+-- Script Postgres: BD biblioteca (estilo junior)
+-- Crear BD si aplica:
+-- CREATE DATABASE biblioteca;
+-- \c biblioteca;
+
+CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+
+DROP TABLE IF EXISTS doc.libros CASCADE;
+DROP TABLE IF EXISTS doc.categorias CASCADE;
+DROP TABLE IF EXISTS doc.autores CASCADE;
+
+CREATE TABLE doc.autores (
+  id_autor TEXT DEFAULT gen_random_uuid()PRIMARY KEY ,
+  nombre VARCHAR(200),
+  nacionalidad VARCHAR(50),
+  biografia VARCHAR(200),
+  correo VARCHAR(50) 
+);
+
+INSERT INTO doc.autores (nombre, nacionalidad, biografia, correo) VALUES
+('Gabriel García Márquez','Colombia','Autor de realismo mágico','gabo@example.com'),
+('Isabel Allende','Chile',NULL,'allende@example.com');
+
+SELECT * FROM doc.autores
+
+CREATE TABLE doc.categorias (
+  id_categoria TEXT DEFAULT gen_random_uuid()PRIMARY KEY ,
+  nombre_categoria VARCHAR(200),
+  clasificacion VARCHAR(200)
+);
+
+INSERT INTO doc.categorias (nombre_categoria, clasificacion) VALUES
+('Novela','Ficcion'),
+('Historia','No Ficcion');
+
+SELECT * FROM doc.categorias
+
+CREATE TABLE doc.libros (
+  id_libro UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  titulo TEXT NOT NULL,
+  anio_publicacion INT NOT NULL CHECK (anio_publicacion > 1900),
+  autor_id TEXT REFERENCES doc.autores(id_autor) ON DELETE SET NULL,
+  categoria_id TEXT REFERENCES doc.categorias(id_categoria) ON DELETE SET NULL,
+  resumen TEXT
+);
+
+WITH a AS (
+  SELECT id_autor FROM doc.autores WHERE correo = 'gabo@example.com'
+), c AS (
+  SELECT id_categoria FROM doc.categorias WHERE nombre_categoria = 'Novela'
+)
+
+INSERT INTO doc.libros (titulo, anio_publicacion, autor_id, categoria_id, resumen)
+SELECT 'Cien años de soledad', 1967, a.id_autor, c.id_categoria, 'Realismo mágico en Macondo.'
+FROM doc.autores a, doc.categorias c;
+
+INSERT INTO doc.libros (titulo, anio_publicacion, autor_id, categoria_id, resumen)
+SELECT 'La Casa de los Espíritus', 1982, a.id_autor, c.id_categoria, 'Saga familiar con tintes políticos y sobrenaturales.'
+FROM doc.autores a, doc.categorias c
+
+
+SELECT * FROM doc.libros
+
+-- Consultas especificas
+-- Año de publicacion
+-- SELECT * FROM doc.libros WHERE anio_publicacion = :anio;
+-- Libros por autor (id)
+-- SELECT * FROM doc.libros WHERE autor_id = :id_autor;
+-- Libros por categoria (id)
+-- SELECT * FROM doc.libros WHERE categoria_id = :id_categoria;
+-- Libros por clasificacion (join)
+-- SELECT l.* FROM doc.libros l JOIN doc.categorias c ON c.id_categoria=l.categoria_id WHERE c.clasificacion=:clasificacion;
